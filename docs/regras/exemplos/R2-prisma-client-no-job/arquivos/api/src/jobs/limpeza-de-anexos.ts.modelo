@@ -1,0 +1,7 @@
+import { PrismaClient } from '@prisma/client'
+
+const prisma = new PrismaClient()
+
+export async function contarAnexos(): Promise<number> {
+  return prisma.attachment.count()
+}
