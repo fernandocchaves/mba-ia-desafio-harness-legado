@@ -73,3 +73,20 @@ entrada aponta para um commit existente que alterou o harness.
   para `api/` e `web/` inteiros (configs, `prisma/`, `test/`), não só para `src/`.
   `api/vitest.integration.config.mts` passou a ler o `api/.env` gerado pelo up.
 - **Commit.** `892c626`.
+
+## 6. Primeiro `up` de uma worktree caiu: Postgres "shutting down"
+
+- **O que aconteceu.** No ensaio do fluxo do avaliador num clone limpo, o `up` da
+  `copia-b` saiu com erro:
+  `psql: ... FATAL: the database system is shutting down`. No primeiro boot, a
+  imagem do Postgres roda o initdb num servidor temporário que escuta só no socket
+  e depois é derrubado. O healthcheck (`pg_isready` pelo socket) deu "healthy"
+  nesse intervalo, e o `psql` que cria o `balcao_test` pegou o banco desligando. Na
+  `copia-a` o mesmo script tinha passado por sorte de tempo. Era uma condição de
+  corrida que só aparece em volume novo.
+- **Mudança no harness.** O healthcheck do `docker-compose.yml` usa
+  `pg_isready -h 127.0.0.1`: o servidor temporário não escuta em TCP, então o banco
+  só fica "healthy" no boot definitivo. O `up` também espera um `SELECT 1` por TCP
+  antes de criar o `balcao_test`. O ensaio completo (clone limpo → up duas vezes →
+  worktree → up) passou a fazer parte da validação de cada mudança no ambiente.
+- **Commit.** `d3b8a27`.
