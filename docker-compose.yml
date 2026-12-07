@@ -10,7 +10,9 @@ services:
     ports:
       - "127.0.0.1:${BALCAO_DB_PORT:-5432}:5432"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U balcao -d balcao"]
+      # -h 127.0.0.1: no primeiro boot o servidor temporário do initdb só escuta no
+      # socket e logo é derrubado; checar por TCP evita dar "healthy" cedo demais.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U balcao -d balcao"]
       interval: 1s
       timeout: 3s
       retries: 30

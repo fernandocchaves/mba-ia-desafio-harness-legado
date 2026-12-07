@@ -61,8 +61,10 @@ done
 # 4. Banco desta cópia (projeto Compose próprio, porta própria, volume próprio).
 echo "up: Postgres ($PROJETO) na porta $DB_PORT ..."
 compose up -d --wait db >"$ESTADO/logs/compose.log" 2>&1 || { cat "$ESTADO/logs/compose.log" >&2; falha "Postgres não subiu"; }
-compose exec -T db psql -U balcao -d balcao -tAc "SELECT 1 FROM pg_database WHERE datname='balcao_test'" | grep -q 1 \
-  || compose exec -T db psql -U balcao -d balcao -qc "CREATE DATABASE balcao_test" >/dev/null
+psql_db() { compose exec -T db psql -h 127.0.0.1 -U balcao -d balcao "$@"; }
+for i in $(seq 1 30); do psql_db -tAc "SELECT 1" >/dev/null 2>&1 && break; sleep 1; done
+psql_db -tAc "SELECT 1 FROM pg_database WHERE datname='balcao_test'" | grep -q 1 \
+  || psql_db -qc "CREATE DATABASE balcao_test" >/dev/null
 
 # 5. .env da API gerado para esta cópia (não versionado). A IA fica fake por padrão.
 cat > api/.env <<EOF
