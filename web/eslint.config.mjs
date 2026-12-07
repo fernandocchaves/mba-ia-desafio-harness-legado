@@ -3,10 +3,16 @@ import js from '@eslint/js'
 import tseslint from 'typescript-eslint'
 import globals from 'globals'
 
-const envForaDoConfig = {
-  selector: "MemberExpression[object.type='MetaProperty'][property.name='env']",
-  message: '[G5] import.meta.env só pode ser lido em web/src/config/. Importe de src/config/env.',
-}
+const envForaDoConfig = [
+  "MemberExpression[object.name='process'][property.name='env']",
+  "MemberExpression[object.name='process'][property.value='env']",
+  "VariableDeclarator[init.name='process'] > ObjectPattern",
+  "MemberExpression[object.type='MetaProperty'][property.name='env']",
+  "MemberExpression[object.type='MetaProperty'][property.value='env']",
+].map((selector) => ({
+  selector,
+  message: '[G5] Variável de ambiente (process.env/import.meta.env) só pode ser lida em web/src/config/. Importe de src/config/env.',
+}))
 
 const enderecoFixo = [
   {
@@ -33,8 +39,13 @@ export default tseslint.config(
     },
   },
   {
+    files: ['**/*.{ts,tsx,mts,js,mjs}'],
+    ignores: ['src/**', 'eslint.config.mjs'],
+    rules: { 'no-restricted-syntax': ['error', ...envForaDoConfig] },
+  },
+  {
     files: ['src/**/*.{ts,tsx}'],
-    rules: { 'no-restricted-syntax': ['error', envForaDoConfig, ...enderecoFixo] },
+    rules: { 'no-restricted-syntax': ['error', ...envForaDoConfig, ...enderecoFixo] },
   },
   {
     files: ['src/config/**/*.ts'],

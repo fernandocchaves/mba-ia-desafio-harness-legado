@@ -7,7 +7,7 @@ module.exports = {
       comment: 'O front não importa nada de api/, nem só tipos: copie o contrato para web/src.',
       severity: 'error',
       from: {},
-      to: { path: '^\\.\\./api/' },
+      to: { path: '^(\\.\\./)+api/' },
     },
     {
       name: 'G9',

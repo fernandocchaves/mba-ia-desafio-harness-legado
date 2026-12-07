@@ -6,10 +6,16 @@ import js from '@eslint/js'
 import tseslint from 'typescript-eslint'
 import globals from 'globals'
 
-const envForaDoConfig = {
-  selector: "MemberExpression[object.name='process'][property.name='env']",
-  message: '[G5] process.env só pode ser lido em api/src/config/. Importe `env` de src/config/env.',
-}
+const envForaDoConfig = [
+  "MemberExpression[object.name='process'][property.name='env']",
+  "MemberExpression[object.name='process'][property.value='env']",
+  "VariableDeclarator[init.name='process'] > ObjectPattern",
+  "MemberExpression[object.type='MetaProperty'][property.name='env']",
+  "MemberExpression[object.type='MetaProperty'][property.value='env']",
+].map((selector) => ({
+  selector,
+  message: '[G5] Variável de ambiente (process.env/import.meta.env) só pode ser lida em api/src/config/. Importe `env` de src/config/env.',
+}))
 
 const enderecoFixo = [
   {
@@ -41,8 +47,14 @@ export default tseslint.config(
     },
   },
   {
+    // G5 vale para a API inteira (configs, prisma/, test/), não só para src/.
+    files: ['**/*.{ts,mts,cts,js,mjs}'],
+    ignores: ['src/**', 'eslint.config.mjs'],
+    rules: { 'no-restricted-syntax': ['error', ...envForaDoConfig] },
+  },
+  {
     files: ['src/**/*.ts'],
-    rules: { 'no-restricted-syntax': ['error', envForaDoConfig, ...enderecoFixo, prismaClientNovo] },
+    rules: { 'no-restricted-syntax': ['error', ...envForaDoConfig, ...enderecoFixo, prismaClientNovo] },
   },
   {
     // Exceções que definem as regras: config lê o ambiente; prisma.ts é o PrismaClient único.
@@ -51,6 +63,6 @@ export default tseslint.config(
   },
   {
     files: ['src/repositories/prisma.ts'],
-    rules: { 'no-restricted-syntax': ['error', envForaDoConfig, ...enderecoFixo] },
+    rules: { 'no-restricted-syntax': ['error', ...envForaDoConfig, ...enderecoFixo] },
   },
 )
