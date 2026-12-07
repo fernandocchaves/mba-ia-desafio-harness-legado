@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Pre-commit do Balcão: roda os gates antes de cada commit. Ativado por scripts/up.sh
+# (git config core.hooksPath .githooks). Roda todos os gates: tipos (G1), lint e regras
+# de ESLint (G2, G5, R1, R2), testes (G3), camadas (G4, G6–G9) e código morto (G10).
+# Os gates olham a árvore de trabalho; para commitar, ela precisa estar verde.
+set -u
+RAIZ=$(git rev-parse --show-toplevel)
+echo "pre-commit: rodando ./scripts/gates.sh ..."
+if ! "$RAIZ/scripts/gates.sh"; then
+  echo
+  echo "pre-commit: commit barrado pelos gates. Corrija as violações acima (sem eslint-disable/@ts-ignore)." >&2
+  exit 1
+fi
